@@ -4,13 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Crimson Void - Horror Flappy Bird</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080008'/%3E%3Cpath d='M10 33c10-12 21-15 31-8l10-7-4 12c7 4 8 11 1 16-10 7-25 6-38-13Z' fill='%23ff1a1a'/%3E%3Ccircle cx='42' cy='31' r='3' fill='%23fff'/%3E%3Ccircle cx='43' cy='31' r='1.5' fill='%23000'/%3E%3C/svg%3E">
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       background-color: #050000;
       display: flex;
@@ -22,24 +18,18 @@
       color: #ff1a1a;
       user-select: none;
     }
-
     #game-container {
       position: relative;
       box-shadow: 0 0 40px rgba(220, 0, 0, 0.4);
       border: 2px solid #660000;
     }
-
     canvas {
       display: block;
       background: radial-gradient(circle at center, #1a0000 0%, #000000 100%);
     }
-
     #overlay {
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
+      inset: 0;
       pointer-events: none;
       background: radial-gradient(circle, transparent 55%, rgba(0, 0, 0, 0.85) 100%);
       box-shadow: inset 0 0 30px #330000;
@@ -47,19 +37,17 @@
   </style>
 </head>
 <body>
-
 <div id="game-container">
   <canvas id="gameCanvas" width="400" height="600"></canvas>
   <div id="overlay"></div>
 </div>
-
 <script>
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
   let frames = 0;
   let score = 0;
-  let highScore = localStorage.getItem("horrorFlappyHigh") || 0;
+  let highScore = Number(localStorage.getItem("horrorFlappyHigh") || 0);
   let gameState = "START";
   let shakeTime = 0;
 
@@ -76,23 +64,15 @@
   }
 
   const player = {
-    x: 80,
-    y: 250,
-    radius: 14,
-    velocity: 0,
-    gravity: 0.42,
-    jump: -7.2,
-    trail: [],
-
+    x: 80, y: 250, radius: 14, velocity: 0, gravity: 0.42, jump: -7.2, trail: [],
     draw() {
       for (let i = 0; i < this.trail.length; i++) {
-        let t = this.trail[i];
+        const t = this.trail[i];
         ctx.beginPath();
         ctx.arc(t.x, t.y, this.radius * (i / this.trail.length), 0, Math.PI * 2);
         ctx.fillStyle = `rgba(180, 0, 0, ${(i / this.trail.length) * 0.35})`;
         ctx.fill();
       }
-
       ctx.save();
       ctx.shadowBlur = 15;
       ctx.shadowColor = "#ff0000";
@@ -103,81 +83,58 @@
       ctx.lineWidth = 2;
       ctx.strokeStyle = "#ff1a1a";
       ctx.stroke();
-
       ctx.beginPath();
       ctx.arc(this.x + 4, this.y - 2, 4, 0, Math.PI * 2);
       ctx.fillStyle = "#ff0000";
       ctx.fill();
       ctx.restore();
     },
-
     update() {
       if (gameState === "START") {
         this.y = 260 + Math.sin(frames * 0.08) * 10;
         return;
       }
-
       this.velocity += this.gravity;
       this.y += this.velocity;
-
       this.trail.push({ x: this.x, y: this.y });
       if (this.trail.length > 10) this.trail.shift();
-
-      if (this.y + this.radius >= canvas.height || this.y - this.radius <= 0) {
-        triggerGameOver();
-      }
+      if (this.y + this.radius >= canvas.height || this.y - this.radius <= 0) triggerGameOver();
     },
-
-    flap() {
-      this.velocity = this.jump;
-    },
-
-    reset() {
-      this.y = 250;
-      this.velocity = 0;
-      this.trail = [];
-    }
+    flap() { this.velocity = this.jump; },
+    reset() { this.y = 250; this.velocity = 0; this.trail = []; }
   };
 
   const pipes = {
     list: [],
     width: 58,
-    gap: 145,
+    gap: 165,
     speed: 2.8,
-
     draw() {
-      for (let p of this.list) {
-        let grad = ctx.createLinearGradient(p.x, 0, p.x + this.width, 0);
+      for (const p of this.list) {
+        const grad = ctx.createLinearGradient(p.x, 0, p.x + this.width, 0);
         grad.addColorStop(0, "#080000");
         grad.addColorStop(0.5, "#2b0000");
         grad.addColorStop(1, "#080000");
-
         ctx.fillStyle = grad;
         ctx.strokeStyle = "#990000";
         ctx.lineWidth = 2;
-
         ctx.fillRect(p.x, 0, this.width, p.top);
         ctx.strokeRect(p.x, 0, this.width, p.top);
-
-        let bottomY = p.top + this.gap;
-        let bottomHeight = canvas.height - bottomY;
-        ctx.fillRect(p.x, bottomY, this.width, bottomHeight);
-        ctx.strokeRect(p.x, bottomY, this.width, bottomHeight);
-
+        const bottomY = p.top + this.gap;
+        ctx.fillRect(p.x, bottomY, this.width, canvas.height - bottomY);
+        ctx.strokeRect(p.x, bottomY, this.width, canvas.height - bottomY);
         this.drawSpikes(p.x, p.top, true);
         this.drawSpikes(p.x, bottomY, false);
       }
     },
-
     drawSpikes(x, y, pointingDown) {
       ctx.fillStyle = "#cc0000";
       const spikeCount = 4;
       const spikeW = this.width / spikeCount;
       const spikeH = 12;
-
       for (let i = 0; i < spikeCount; i++) {
         ctx.beginPath();
-        let sx = x + i * spikeW;
+        const sx = x + i * spikeW;
         ctx.moveTo(sx, y);
         ctx.lineTo(sx + spikeW / 2, pointingDown ? y + spikeH : y - spikeH);
         ctx.lineTo(sx + spikeW, y);
@@ -185,45 +142,30 @@
         ctx.fill();
       }
     },
-
     update() {
       if (gameState !== "PLAYING") return;
-
       if (frames % 95 === 0) {
-        let minTop = 70;
-        let maxTop = canvas.height - this.gap - 70;
-        let topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
+        const minTop = 70;
+        const maxTop = canvas.height - this.gap - 70;
+        const topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
         this.list.push({ x: canvas.width, top: topHeight, passed: false });
       }
-
       for (let i = 0; i < this.list.length; i++) {
-        let p = this.list[i];
+        const p = this.list[i];
         p.x -= this.speed;
-
-        let hitX = player.x + player.radius > p.x && player.x - player.radius < p.x + this.width;
-        let hitTop = player.y - player.radius < p.top;
-        let hitBottom = player.y + player.radius > p.top + this.gap;
-
-        if (hitX && (hitTop || hitBottom)) {
-          triggerGameOver();
-        }
-
+        const hitX = player.x + player.radius > p.x && player.x - player.radius < p.x + this.width;
+        const hitTop = player.y - player.radius < p.top;
+        const hitBottom = player.y + player.radius > p.top + this.gap;
+        if (hitX && (hitTop || hitBottom)) triggerGameOver();
         if (!p.passed && p.x + this.width < player.x) {
           p.passed = true;
           score++;
           if (score % 5 === 0) this.speed += 0.15;
         }
       }
-
-      if (this.list.length > 0 && this.list[0].x + this.width < 0) {
-        this.list.shift();
-      }
+      if (this.list.length > 0 && this.list[0].x + this.width < 0) this.list.shift();
     },
-
-    reset() {
-      this.list = [];
-      this.speed = 2.8;
-    }
+    reset() { this.list = []; this.speed = 2.8; }
   };
 
   function triggerGameOver() {
@@ -256,24 +198,25 @@
   }
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space" || e.code === "ArrowUp") handleInput();
+    if (e.code === "Space" || e.code === "ArrowUp") {
+      e.preventDefault();
+      handleInput();
+    }
   });
   canvas.addEventListener("mousedown", handleInput);
   canvas.addEventListener("touchstart", (e) => {
-    e.preventEventDefault();
+    e.preventDefault();
     handleInput();
-  });
+  }, { passive: false });
 
   function drawBackground() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    for (let pt of particles) {
+    for (const pt of particles) {
       pt.x += pt.speedX;
       pt.y += pt.speedY;
       if (pt.x < 0) pt.x = canvas.width;
       if (pt.y < 0) pt.y = canvas.height;
       if (pt.y > canvas.height) pt.y = 0;
-
       ctx.fillStyle = `rgba(255, 20, 20, ${pt.alpha})`;
       ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
     }
@@ -281,44 +224,37 @@
 
   function drawUI() {
     ctx.textAlign = "center";
-
     if (gameState === "START") {
       ctx.fillStyle = "#ff1a1a";
       ctx.shadowBlur = 12;
       ctx.shadowColor = "#ff0000";
       ctx.font = "bold 32px Courier New";
       ctx.fillText("CRIMSON VOID", canvas.width / 2, 160);
-
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#aa0000";
       ctx.font = "16px Courier New";
       ctx.fillText("CLICK OR PRESS SPACE", canvas.width / 2, 360);
       ctx.fillText("TO ESCAPE THE DARKNESS", canvas.width / 2, 385);
     }
-
     if (gameState === "PLAYING") {
       ctx.fillStyle = "#ff1a1a";
       ctx.font = "bold 42px Courier New";
       ctx.fillText(score, canvas.width / 2, 70);
     }
-
     if (gameState === "GAMEOVER") {
       ctx.fillStyle = "rgba(80, 0, 0, 0.45)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-
       ctx.fillStyle = "#ff0000";
       ctx.shadowBlur = 15;
       ctx.shadowColor = "#ff0000";
       ctx.font = "bold 38px Courier New";
       ctx.fillText("YOU PERISHED", canvas.width / 2, 210);
-
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#ffffff";
       ctx.font = "20px Courier New";
       ctx.fillText(`SOULS COLLECTED: ${score}`, canvas.width / 2, 270);
       ctx.fillStyle = "#ff4d4d";
       ctx.fillText(`BEST RECORD: ${highScore}`, canvas.width / 2, 305);
-
       ctx.fillStyle = "#cccccc";
       ctx.font = "15px Courier New";
       ctx.fillText("CLICK OR SPACE TO TRY AGAIN", canvas.width / 2, 375);
@@ -327,28 +263,21 @@
 
   function loop() {
     ctx.save();
-
     if (shakeTime > 0) {
-      let dx = (Math.random() - 0.5) * 12;
-      let dy = (Math.random() - 0.5) * 12;
-      ctx.translate(dx, dy);
+      ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
       shakeTime--;
     }
-
     drawBackground();
     pipes.update();
     pipes.draw();
     player.update();
     player.draw();
     drawUI();
-
     ctx.restore();
     frames++;
     requestAnimationFrame(loop);
   }
-
   loop();
 </script>
-
 </body>
 </html>
