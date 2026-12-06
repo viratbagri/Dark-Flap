@@ -13,7 +13,7 @@
     #jumpscare{position:absolute;inset:-2px;z-index:20;display:none;align-items:center;justify-content:center;overflow:hidden;background:#000}
     #jumpscare.visible{display:flex}
     #jumpscare img{width:100%;height:100%;object-fit:cover;filter:contrast(1.25) saturate(.7)}
-    #countdown{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;pointer-events:none;color:#fff;text-shadow:0 0 25px #f00;font-size:120px;font-weight:bold;background:rgba(0,0,0,.9)}
+    #countdown{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;pointer-events:none;color:#fff;text-shadow:0 0 25px #f00;font-size:120px;font-weight:bold;background:rgba(0,0,0,.82)}
     #countdown.visible{display:flex}
   </style>
 </head>
@@ -38,24 +38,13 @@ function startMusic(){
       const master=audioContext.createGain();
       master.gain.value=.32;
       master.connect(audioContext.destination);
-      // Low, slowly beating drones create an eerie ambient soundtrack without an external audio file.
       [55,82.41,110].forEach((frequency,index)=>{
         const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
-        oscillator.type=index===2?'triangle':'sine';
-        oscillator.frequency.value=frequency;
-        gain.gain.value=index===2?.035:.09;
+        oscillator.type=index===2?'triangle':'sine';oscillator.frequency.value=frequency;gain.gain.value=index===2?.035:.09;
         oscillator.connect(gain);gain.connect(master);oscillator.start();
       });
       const notes=[110,98,82.41,73.42,87.31,65.41,82.41,73.42];
-      const playNote=()=>{
-        if(!audioContext||audioContext.state==='closed')return;
-        const now=audioContext.currentTime;
-        const osc=audioContext.createOscillator(),gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();
-        osc.type='triangle';osc.frequency.value=notes[musicStep++%notes.length];
-        filter.type='lowpass';filter.frequency.value=420;
-        gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.09,now+.12);gain.gain.exponentialRampToValueAtTime(.0001,now+1.55);
-        osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(now);osc.stop(now+1.6);
-      };
+      const playNote=()=>{if(!audioContext||audioContext.state==='closed')return;const now=audioContext.currentTime;const osc=audioContext.createOscillator(),gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();osc.type='triangle';osc.frequency.value=notes[musicStep++%notes.length];filter.type='lowpass';filter.frequency.value=420;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.09,now+.12);gain.gain.exponentialRampToValueAtTime(.0001,now+1.55);osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(now);osc.stop(now+1.6)};
       playNote();musicTimer=setInterval(playNote,1600);
     }
     if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
@@ -66,47 +55,13 @@ let nextScareAt=0,scareTimer=null,flashTimer=null,countdownTimer=null;
 const scareImages=['https://i1.sndcdn.com/artworks-000086183765-d9z4kk-t500x500.jpg','https://cf-images.ap-southeast-2.prod.boltdns.net/v1/static/1308227299001/e5a66dbb-2b9a-4b1f-82ac-845d9bb2fbc4-cd1a-48b8-8f63-0c8d6d58c2f0/image.jpeg'];
 const scareIntervals=[10000,13000,20000];
 function scheduleScare(){nextScareAt=performance.now()+scareIntervals[Math.floor(Math.random()*scareIntervals.length)];}
-
-function startCountdown(){
-  clearInterval(countdownTimer);
-  let number=3;
-  countdown.textContent=String(number);
-  countdown.classList.add('visible');
-  countdown.style.display='flex';
-  countdownTimer=setInterval(()=>{
-    number--;
-    if(number>0){
-      countdown.textContent=String(number);
-    }else{
-      clearInterval(countdownTimer);countdownTimer=null;
-      countdown.classList.remove('visible');countdown.style.display='none';
-      if(gameState==='COUNTDOWN'){gameState='PLAYING';scheduleScare();}
-    }
-  },1000);
-}
-function showScare(){
-  if(gameState!=='PLAYING')return;
-  const insideGap=player.y-player.radius>35&&player.y+player.radius<canvas.height-35;
-  let nearestPipe=null;
-  for(const p of pipes.list){if(p.x<player.x+player.radius&&p.x+pipes.width>player.x-player.radius){nearestPipe=p;break;}}
-  const safeToScare=nearestPipe?player.y-player.radius>=nearestPipe.top&&player.y+player.radius<=nearestPipe.top+pipes.gap:insideGap;
-  if(!safeToScare){scheduleScare();return;}
-  gameState='SCARE';
-  scareImage.src=scareImages[Math.floor(Math.random()*scareImages.length)];
-  jumpscare.classList.add('visible');
-  let visible=true;
-  flashTimer=setInterval(()=>{jumpscare.style.background=visible?'#fff':'#000';visible=!visible;},70);
-  scareTimer=setTimeout(()=>{
-    clearInterval(flashTimer);flashTimer=null;
-    jumpscare.style.background='#000';jumpscare.classList.remove('visible');
-    if(gameState==='SCARE'){gameState='COUNTDOWN';startCountdown();}
-  },2000);
-}
+function startCountdown(){clearInterval(countdownTimer);let number=3;countdown.textContent=String(number);countdown.classList.add('visible');countdown.style.display='flex';countdownTimer=setInterval(()=>{number--;if(number>0){countdown.textContent=String(number)}else{clearInterval(countdownTimer);countdownTimer=null;countdown.classList.remove('visible');countdown.style.display='none';if(gameState==='COUNTDOWN'){gameState='PLAYING';scheduleScare()}}},1000)}
+function showScare(){if(gameState!=='PLAYING')return;const insideGap=player.y-player.radius>35&&player.y+player.radius<canvas.height-35;let nearestPipe=null;for(const p of pipes.list){if(p.x<player.x+player.radius&&p.x+pipes.width>player.x-player.radius){nearestPipe=p;break}}const safeToScare=nearestPipe?player.y-player.radius>=nearestPipe.top&&player.y+player.radius<=nearestPipe.top+pipes.gap:insideGap;if(!safeToScare){scheduleScare();return}gameState='SCARE';scareImage.src=scareImages[Math.floor(Math.random()*scareImages.length)];jumpscare.classList.add('visible');let visible=true;flashTimer=setInterval(()=>{jumpscare.style.background=visible?'#fff':'#000';visible=!visible},70);scareTimer=setTimeout(()=>{clearInterval(flashTimer);flashTimer=null;jumpscare.style.background='#000';jumpscare.classList.remove('visible');if(gameState==='SCARE'){gameState='COUNTDOWN';startCountdown()}},2000)}
 const particles=[];
 for(let i=0;i<45;i++)particles.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,size:Math.random()*2.5+.5,speedX:-Math.random()*1.5-.5,speedY:(Math.random()-.5)*.8,alpha:Math.random()*.7+.2});
-const player={x:80,y:250,radius:14,velocity:0,gravity:.42,jump:-7.2,trail:[],
+const player={x:80,y:250,radius:14,velocity:0,gravity:.25,jump:-7.2,trail:[],
  draw(){for(let i=0;i<this.trail.length;i++){const t=this.trail[i];ctx.beginPath();ctx.arc(t.x,t.y,this.radius*(i/this.trail.length),0,Math.PI*2);ctx.fillStyle=`rgba(180,0,0,${(i/this.trail.length)*.35})`;ctx.fill()}ctx.save();ctx.shadowBlur=15;ctx.shadowColor='#ff0000';ctx.beginPath();ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);ctx.fillStyle='#0a0000';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ff1a1a';ctx.stroke();ctx.beginPath();ctx.arc(this.x+4,this.y-2,4,0,Math.PI*2);ctx.fillStyle='#ff0000';ctx.fill();ctx.restore()},
- update(){if(gameState==='START'){this.y=260+Math.sin(frames*.08)*10;return}if(gameState!=='PLAYING')return;this.velocity+=this.gravity;this.y+=this.velocity;this.trail.push({x:this.x,y:this.y});if(this.trail.length>10)this.trail.shift();if(this.y+this.radius>=canvas.height||this.y-this.radius<=0)triggerGameOver()},
+ update(){if(gameState==='START'){this.y=260+Math.sin(frames*.08)*10;return}if(gameState!=='PLAYING')return;this.velocity+=this.gravity;if(this.velocity>6)this.velocity=6;this.y+=this.velocity;this.trail.push({x:this.x,y:this.y});if(this.trail.length>10)this.trail.shift();if(this.y+this.radius>=canvas.height||this.y-this.radius<=0)triggerGameOver()},
  flap(){this.velocity=this.jump},reset(){this.y=250;this.velocity=0;this.trail=[]}};
 const pipes={list:[],width:58,gap:165,speed:2.8,
  draw(){for(const p of this.list){const grad=ctx.createLinearGradient(p.x,0,p.x+this.width,0);grad.addColorStop(0,'#080000');grad.addColorStop(.5,'#2b0000');grad.addColorStop(1,'#080000');ctx.fillStyle=grad;ctx.strokeStyle='#990000';ctx.lineWidth=2;ctx.fillRect(p.x,0,this.width,p.top);ctx.strokeRect(p.x,0,this.width,p.top);const bottomY=p.top+this.gap;ctx.fillRect(p.x,bottomY,this.width,canvas.height-bottomY);ctx.strokeRect(p.x,bottomY,this.width,canvas.height-bottomY);this.drawSpikes(p.x,p.top,true);this.drawSpikes(p.x,bottomY,false)}},
