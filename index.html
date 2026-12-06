@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Crimson Void - Horror Flappy Bird</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080008'/%3E%3Cpath d='M10 33c10-12 21-15 31-8l10-7-4 12c7 4 8 11 1 16-10 7-25 6-38-13Z' fill='%23ff1a1a'/%3E%3Ccircle cx='42' cy='31' r='3' fill='%23fff'/%3E%3Ccircle cx='43' cy='31' r='1.5' fill='%23000'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080008'/%3E%3Cpath d='M10 33c10-12 21-15 31-8 7 5 10 5 13 3' fill='none' stroke='%23ff1a1a' stroke-width='5'/%3E%3C/svg%3E">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -34,22 +34,130 @@
       background: radial-gradient(circle, transparent 55%, rgba(0, 0, 0, 0.85) 100%);
       box-shadow: inset 0 0 30px #330000;
     }
+    #incident-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.94);
+      text-align: center;
+    }
+    #incident-overlay.visible { display: flex; }
+    #incident-title { font-size: 19px; color: #ff4d4d; letter-spacing: 2px; }
+    #incident-image {
+      display: none;
+      max-width: 100%;
+      max-height: 390px;
+      object-fit: contain;
+      border: 1px solid #990000;
+    }
+    #incident-credit { font-size: 10px; color: #bbb; }
+    #incident-credit a { color: #ff7777; }
+    #incident-caption { color: #aaa; font-size: 12px; }
   </style>
 </head>
 <body>
 <div id="game-container">
   <canvas id="gameCanvas" width="400" height="600"></canvas>
   <div id="overlay"></div>
+  <div id="incident-overlay" aria-live="polite">
+    <div id="incident-title">REAL-WORLD INCIDENT REMINDER</div>
+    <img id="incident-image" alt="A non-graphic photograph related to a disaster memorial or emergency response">
+    <div id="incident-caption">A moment of silence for those affected.</div>
+    <div id="incident-credit"></div>
+  </div>
 </div>
 <script>
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
+  const incidentOverlay = document.getElementById("incident-overlay");
+  const incidentImage = document.getElementById("incident-image");
+  const incidentCredit = document.getElementById("incident-credit");
 
   let frames = 0;
   let score = 0;
   let highScore = Number(localStorage.getItem("horrorFlappyHigh") || 0);
   let gameState = "START";
   let shakeTime = 0;
+  let nextIncidentAt = 0;
+  let incidentTimer = null;
+  let cachedIncident = null;
+
+  const incidentIntervals = [10000, 13000, 20000];
+  function scheduleIncident() {
+    nextIncidentAt = performance.now() + incidentIntervals[Math.floor(Math.random() * incidentIntervals.length)];
+  }
+
+  // Fetch real, non-graphic disaster memorial / emergency-response photos from Wikimedia Commons.
+  async function loadIncidentImage() {
+    try {
+      const params = new URLSearchParams({
+        action: "query",
+        generator: "search",
+        gsrsearch: 'filetype:bitmap "disaster memorial" OR "emergency response"',
+        gsrnamespace: "6",
+        gsrlimit: "30",
+        prop: "imageinfo",
+        iiprop: "url|extmetadata",
+        iiurlwidth: "700",
+        format: "json",
+        origin: "*"
+      });
+      const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`);
+      if (!response.ok) throw new Error("Image search failed");
+      const data = await response.json();
+      const pages = Object.values(data.query?.pages || {}).filter(page => {
+        const title = page.title || "";
+        return page.imageinfo?.[0]?.thumburl && !/corpse|graphic|gore|blood|dead body/i.test(title);
+      });
+      if (!pages.length) return null;
+      const page = pages[Math.floor(Math.random() * pages.length)];
+      const info = page.imageinfo[0];
+      const metadata = info.extmetadata || {};
+      return {
+        url: info.thumburl,
+        title: page.title.replace(/^File:/, ""),
+        credit: metadata.Artist?.value?.replace(/<[^>]*>/g, "") || "Wikimedia Commons contributor",
+        license: metadata.LicenseShortName?.value || "Wikimedia Commons",
+        pageUrl: info.descriptionurl
+      };
+    } catch (error) {
+      console.warn("Could not load an incident photo:", error);
+      return null;
+    }
+  }
+
+  function showIncident() {
+    if (gameState !== "PLAYING") return;
+    gameState = "INCIDENT";
+    incidentOverlay.classList.add("visible");
+    incidentImage.style.display = "none";
+    incidentCredit.textContent = "";
+    if (cachedIncident) {
+      incidentImage.src = cachedIncident.url;
+      incidentImage.alt = cachedIncident.title;
+      incidentImage.onload = () => { incidentImage.style.display = "block"; };
+      const creditLink = document.createElement("a");
+      creditLink.href = cachedIncident.pageUrl;
+      creditLink.target = "_blank";
+      creditLink.rel = "noopener noreferrer";
+      creditLink.textContent = `${cachedIncident.title} — ${cachedIncident.credit} (${cachedIncident.license})`;
+      incidentCredit.replaceChildren(creditLink);
+    }
+    loadIncidentImage().then(image => { cachedIncident = image; });
+    incidentTimer = setTimeout(() => {
+      incidentOverlay.classList.remove("visible");
+      if (gameState === "INCIDENT") {
+        gameState = "PLAYING";
+        scheduleIncident();
+      }
+    }, 2000);
+  }
 
   const particles = [];
   for (let i = 0; i < 45; i++) {
@@ -94,6 +202,7 @@
         this.y = 260 + Math.sin(frames * 0.08) * 10;
         return;
       }
+      if (gameState !== "PLAYING") return;
       this.velocity += this.gravity;
       this.y += this.velocity;
       this.trail.push({ x: this.x, y: this.y });
@@ -171,6 +280,8 @@
   function triggerGameOver() {
     if (gameState === "GAMEOVER") return;
     gameState = "GAMEOVER";
+    clearTimeout(incidentTimer);
+    incidentOverlay.classList.remove("visible");
     shakeTime = 18;
     if (score > highScore) {
       highScore = score;
@@ -179,17 +290,23 @@
   }
 
   function resetGame() {
+    clearTimeout(incidentTimer);
+    incidentOverlay.classList.remove("visible");
     player.reset();
     pipes.reset();
     score = 0;
     frames = 0;
     gameState = "PLAYING";
+    scheduleIncident();
+    loadIncidentImage().then(image => { cachedIncident = image; });
   }
 
   function handleInput() {
     if (gameState === "START") {
       gameState = "PLAYING";
       player.flap();
+      scheduleIncident();
+      loadIncidentImage().then(image => { cachedIncident = image; });
     } else if (gameState === "PLAYING") {
       player.flap();
     } else if (gameState === "GAMEOVER" && shakeTime <= 0) {
@@ -262,6 +379,7 @@
   }
 
   function loop() {
+    if (gameState === "PLAYING" && performance.now() >= nextIncidentAt) showIncident();
     ctx.save();
     if (shakeTime > 0) {
       ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
