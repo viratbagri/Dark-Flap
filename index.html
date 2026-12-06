@@ -36,7 +36,7 @@ function startMusic(){
       if(!AudioContextClass)return;
       audioContext=new AudioContextClass();
       const master=audioContext.createGain();
-      master.gain.value=.6;
+      master.gain.value=1.56;
       master.connect(audioContext.destination);
       [55,82.41,110].forEach((frequency,index)=>{
         const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
