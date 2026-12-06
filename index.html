@@ -13,21 +13,22 @@
     #jumpscare{position:absolute;inset:-2px;z-index:20;display:none;align-items:center;justify-content:center;overflow:hidden;background:#000}
     #jumpscare.visible{display:flex}
     #jumpscare img{width:100%;height:100%;object-fit:cover;filter:contrast(1.25) saturate(.7)}
-    #countdown{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;pointer-events:none;color:#fff;text-shadow:0 0 25px #f00;font-size:120px;font-weight:bold;background:rgba(0,0,0,.82)}
+    #countdown{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;color:#fff;text-align:center;text-shadow:0 0 25px #f00;font-size:28px;font-weight:bold;letter-spacing:3px;background:rgba(0,0,0,.9)}
     #countdown.visible{display:flex}
+    #countdown-number{font-size:120px;line-height:1}
   </style>
 </head>
 <body>
 <div id="game-container">
   <canvas id="gameCanvas" width="400" height="600"></canvas>
   <div id="overlay"></div>
-  <div id="jumpscare"><img id="scareImage" alt="Horror jumpscare"></div>
-  <div id="countdown" aria-live="assertive">3</div>
+  <div id="jumpscare"><img id="scareImage" alt="Illustrated horror monster jumpscare"></div>
+  <div id="countdown" aria-live="assertive"><span>RESUMING IN</span><span id="countdown-number">3</span><span>...</span></div>
 </div>
 <script>
 const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
 const jumpscare=document.getElementById('jumpscare'),scareImage=document.getElementById('scareImage');
-const countdown=document.getElementById('countdown');
+const countdown=document.getElementById('countdown'),countdownNumber=document.getElementById('countdown-number');
 let audioContext=null,musicTimer=null,musicStep=0;
 function startMusic(){
   try{
@@ -52,14 +53,16 @@ function startMusic(){
 }
 let frames=0,score=0,highScore=Number(localStorage.getItem('horrorFlappyHigh')||0),gameState='START',shakeTime=0;
 let nextScareAt=0,scareTimer=null,flashTimer=null,countdownTimer=null;
-const scareImages=['https://i1.sndcdn.com/artworks-000086183765-d9z4kk-t500x500.jpg','https://cf-images.ap-southeast-2.prod.boltdns.net/v1/static/1308227299001/e5a66dbb-2b9a-4b1f-82ac-845d9bb2fbc4-cd1a-48b8-8f63-0c8d6d58c2f0/image.jpeg'];
+// Self-contained SVG artwork means the jumpscare still displays when external image hosts are unavailable.
+const scareArtwork=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600"><defs><radialGradient id="bg"><stop stop-color="#5b0000"/><stop offset="1" stop-color="#030000"/></radialGradient><filter id="blur"><feGaussianBlur stdDeviation="9"/></filter></defs><rect width="400" height="600" fill="url(#bg)"/><ellipse cx="200" cy="315" rx="150" ry="210" fill="#070000" stroke="#8d0000" stroke-width="8"/><path d="M75 240 Q100 70 200 95 Q310 70 330 240 L310 410 Q275 505 200 520 Q120 500 90 410Z" fill="#100000" stroke="#c00000" stroke-width="7"/><ellipse cx="140" cy="280" rx="34" ry="52" fill="#f00" filter="url(#blur)"/><ellipse cx="260" cy="280" rx="34" ry="52" fill="#f00" filter="url(#blur)"/><path d="M115 275 Q140 245 165 280 Q140 310 115 275M235 280 Q260 245 285 275 Q260 310 235 280" fill="#ff1a1a"/><circle cx="143" cy="278" r="11" fill="#fff"/><circle cx="257" cy="278" r="11" fill="#fff"/><path d="M120 385 Q200 350 280 385 L260 465 Q200 505 140 465Z" fill="#000" stroke="#f11" stroke-width="6"/><path d="M140 386 L158 425 L176 380 L195 425 L214 380 L235 425 L260 386" fill="#eee" stroke="#fff" stroke-width="4"/><path d="M20 120 L90 175 M380 100 L315 170 M20 500 L95 445 M380 510 L310 445" stroke="#b00000" stroke-width="9" opacity=".8"/></svg>`;
+const scareImageUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(scareArtwork);
 const scareIntervals=[10000,13000,20000];
 function scheduleScare(){nextScareAt=performance.now()+scareIntervals[Math.floor(Math.random()*scareIntervals.length)];}
-function startCountdown(){clearInterval(countdownTimer);let number=3;countdown.textContent=String(number);countdown.classList.add('visible');countdown.style.display='flex';countdownTimer=setInterval(()=>{number--;if(number>0){countdown.textContent=String(number)}else{clearInterval(countdownTimer);countdownTimer=null;countdown.classList.remove('visible');countdown.style.display='none';if(gameState==='COUNTDOWN'){gameState='PLAYING';scheduleScare()}}},1000)}
-function showScare(){if(gameState!=='PLAYING')return;const insideGap=player.y-player.radius>35&&player.y+player.radius<canvas.height-35;let nearestPipe=null;for(const p of pipes.list){if(p.x<player.x+player.radius&&p.x+pipes.width>player.x-player.radius){nearestPipe=p;break}}const safeToScare=nearestPipe?player.y-player.radius>=nearestPipe.top&&player.y+player.radius<=nearestPipe.top+pipes.gap:insideGap;if(!safeToScare){scheduleScare();return}gameState='SCARE';scareImage.src=scareImages[Math.floor(Math.random()*scareImages.length)];jumpscare.classList.add('visible');let visible=true;flashTimer=setInterval(()=>{jumpscare.style.background=visible?'#fff':'#000';visible=!visible},70);scareTimer=setTimeout(()=>{clearInterval(flashTimer);flashTimer=null;jumpscare.style.background='#000';jumpscare.classList.remove('visible');if(gameState==='SCARE'){gameState='COUNTDOWN';startCountdown()}},2000)}
+function startCountdown(){clearInterval(countdownTimer);let number=3;countdownNumber.textContent=String(number);countdown.classList.add('visible');countdown.style.display='flex';countdownTimer=setInterval(()=>{number--;if(number>0){countdownNumber.textContent=String(number)}else{clearInterval(countdownTimer);countdownTimer=null;countdown.classList.remove('visible');countdown.style.display='none';if(gameState==='COUNTDOWN'){gameState='PLAYING';scheduleScare()}}},1000)}
+function showScare(){if(gameState!=='PLAYING')return;const insideGap=player.y-player.radius>35&&player.y+player.radius<canvas.height-35;let nearestPipe=null;for(const p of pipes.list){if(p.x<player.x+player.radius&&p.x+pipes.width>player.x-player.radius){nearestPipe=p;break}}const safeToScare=nearestPipe?player.y-player.radius>=nearestPipe.top&&player.y+player.radius<=nearestPipe.top+pipes.gap:insideGap;if(!safeToScare){scheduleScare();return}gameState='SCARE';scareImage.src=scareImageUrl;jumpscare.classList.add('visible');let visible=true;flashTimer=setInterval(()=>{jumpscare.style.background=visible?'#fff':'#000';visible=!visible},70);scareTimer=setTimeout(()=>{clearInterval(flashTimer);flashTimer=null;jumpscare.style.background='#000';jumpscare.classList.remove('visible');if(gameState==='SCARE'){gameState='COUNTDOWN';startCountdown()}},2000)}
 const particles=[];
 for(let i=0;i<45;i++)particles.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,size:Math.random()*2.5+.5,speedX:-Math.random()*1.5-.5,speedY:(Math.random()-.5)*.8,alpha:Math.random()*.7+.2});
-const player={x:80,y:250,radius:14,velocity:0,gravity:.25,jump:-6.8,trail:[],
+const player={x:80,y:250,radius:14,velocity:0,gravity:.28,jump:-6.8,trail:[],
  draw(){for(let i=0;i<this.trail.length;i++){const t=this.trail[i];ctx.beginPath();ctx.arc(t.x,t.y,this.radius*(i/this.trail.length),0,Math.PI*2);ctx.fillStyle=`rgba(180,0,0,${(i/this.trail.length)*.35})`;ctx.fill()}ctx.save();ctx.shadowBlur=15;ctx.shadowColor='#ff0000';ctx.beginPath();ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);ctx.fillStyle='#0a0000';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ff1a1a';ctx.stroke();ctx.beginPath();ctx.arc(this.x+4,this.y-2,4,0,Math.PI*2);ctx.fillStyle='#ff0000';ctx.fill();ctx.restore()},
  update(){if(gameState==='START'){this.y=260+Math.sin(frames*.08)*10;return}if(gameState!=='PLAYING')return;this.velocity+=this.gravity;if(this.velocity>6)this.velocity=6;this.y+=this.velocity;this.trail.push({x:this.x,y:this.y});if(this.trail.length>10)this.trail.shift();if(this.y+this.radius>=canvas.height||this.y-this.radius<=0)triggerGameOver()},
  flap(){this.velocity=this.jump},reset(){this.y=250;this.velocity=0;this.trail=[]}};
