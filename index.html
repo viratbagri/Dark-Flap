@@ -18,6 +18,9 @@
   </style>
 </head>
 <body>
+<audio id="bgMusic" loop preload="auto">
+  <source src="https://cdn.freesound.org/previews/734/734577_1648170-lq.mp3" type="audio/mpeg">
+</audio>
 <div id="game-container">
   <canvas id="gameCanvas" width="400" height="600"></canvas>
   <div id="overlay"></div>
@@ -28,6 +31,9 @@
 const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
 const jumpscare=document.getElementById('jumpscare'),scareImage=document.getElementById('scareImage');
 const countdown=document.getElementById('countdown');
+const bgMusic=document.getElementById('bgMusic');
+bgMusic.volume=.28;
+function startMusic(){if(bgMusic.paused)bgMusic.play().catch(()=>{});}
 let frames=0,score=0,highScore=Number(localStorage.getItem('horrorFlappyHigh')||0),gameState='START',shakeTime=0;
 let nextScareAt=0,scareTimer=null,flashTimer=null,countdownTimer=null;
 
@@ -49,6 +55,7 @@ function startCountdown(){
       countdown.classList.remove('visible');
       if(gameState==='COUNTDOWN'){
         gameState='PLAYING';
+        bgMusic.volume=.28;
         scheduleScare();
       }
     }
@@ -59,10 +66,11 @@ function showScare(){
   if(gameState!=='PLAYING')return;
   const insideGap=player.y-player.radius>=0&&player.y+player.radius<=canvas.height&&player.y-player.radius>35&&player.y+player.radius<canvas.height-35;
   let nearestPipe=null;
-  for(const p of pipes.list){if(p.x<p.x+pipes.width&&p.x+pipes.width>player.x-player.radius){nearestPipe=p;break;}}
+  for(const p of pipes.list){if(p.x<pipes.width&&p.x+pipes.width>player.x-player.radius){nearestPipe=p;break;}}
   const safeToScare=nearestPipe?player.y-player.radius>=nearestPipe.top&&player.y+player.radius<=nearestPipe.top+pipes.gap:insideGap;
   if(!safeToScare){scheduleScare();return;}
   gameState='SCARE';
+  bgMusic.volume=.12;
   scareImage.src=scareImages[Math.floor(Math.random()*scareImages.length)];
   jumpscare.classList.add('visible');
   let visible=true;
@@ -91,9 +99,9 @@ const pipes={list:[],width:58,gap:165,speed:2.8,
  reset(){this.list=[];this.speed=2.8}};
 
 function clearScareTimers(){clearTimeout(scareTimer);clearInterval(flashTimer);clearInterval(countdownTimer);scareTimer=null;flashTimer=null;countdownTimer=null;jumpscare.classList.remove('visible');jumpscare.style.background='#000';countdown.classList.remove('visible');}
-function triggerGameOver(){if(gameState==='GAMEOVER')return;gameState='GAMEOVER';clearScareTimers();shakeTime=18;if(score>highScore){highScore=score;localStorage.setItem('horrorFlappyHigh',highScore)}}
-function resetGame(){clearScareTimers();player.reset();pipes.reset();score=0;frames=0;gameState='PLAYING';scheduleScare()}
-function handleInput(){if(gameState==='START'){gameState='PLAYING';player.flap();scheduleScare()}else if(gameState==='PLAYING')player.flap();else if(gameState==='GAMEOVER'&&shakeTime<=0)resetGame()}
+function triggerGameOver(){if(gameState==='GAMEOVER')return;gameState='GAMEOVER';clearScareTimers();bgMusic.volume=.18;shakeTime=18;if(score>highScore){highScore=score;localStorage.setItem('horrorFlappyHigh',highScore)}}
+function resetGame(){clearScareTimers();player.reset();pipes.reset();score=0;frames=0;gameState='PLAYING';bgMusic.volume=.28;startMusic();scheduleScare()}
+function handleInput(){startMusic();if(gameState==='START'){gameState='PLAYING';player.flap();scheduleScare()}else if(gameState==='PLAYING')player.flap();else if(gameState==='GAMEOVER'&&shakeTime<=0)resetGame()}
 window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();handleInput()}});canvas.addEventListener('mousedown',handleInput);canvas.addEventListener('touchstart',e=>{e.preventDefault();handleInput()},{passive:false});
 
 function drawBackground(){ctx.clearRect(0,0,canvas.width,canvas.height);for(const pt of particles){pt.x+=pt.speedX;pt.y+=pt.speedY;if(pt.x<0)pt.x=canvas.width;if(pt.y<0)pt.y=canvas.height;if(pt.y>canvas.height)pt.y=0;ctx.fillStyle=`rgba(255,20,20,${pt.alpha})`;ctx.fillRect(pt.x,pt.y,pt.size,pt.size)}}
