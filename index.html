@@ -7,395 +7,100 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080008'/%3E%3Cpath d='M10 33c10-12 21-15 31-8 7 5 10 5 13 3' fill='none' stroke='%23ff1a1a' stroke-width='5'/%3E%3C/svg%3E">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background-color: #050000;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      overflow: hidden;
-      font-family: 'Courier New', Courier, monospace;
-      color: #ff1a1a;
-      user-select: none;
-    }
-    #game-container {
-      position: relative;
-      box-shadow: 0 0 40px rgba(220, 0, 0, 0.4);
-      border: 2px solid #660000;
-    }
-    canvas {
-      display: block;
-      background: radial-gradient(circle at center, #1a0000 0%, #000000 100%);
-    }
-    #overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(circle, transparent 55%, rgba(0, 0, 0, 0.85) 100%);
-      box-shadow: inset 0 0 30px #330000;
-    }
-    #incident-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 20px;
-      background: rgba(0, 0, 0, 0.94);
-      text-align: center;
-    }
-    #incident-overlay.visible { display: flex; }
-    #incident-title { font-size: 19px; color: #ff4d4d; letter-spacing: 2px; }
-    #incident-image {
-      display: none;
-      max-width: 100%;
-      max-height: 390px;
-      object-fit: contain;
-      border: 1px solid #990000;
-    }
-    #incident-credit { font-size: 10px; color: #bbb; }
-    #incident-credit a { color: #ff7777; }
-    #incident-caption { color: #aaa; font-size: 12px; }
+    body { background:#050000; display:flex; justify-content:center; align-items:center; height:100vh; overflow:hidden; font-family:'Courier New',Courier,monospace; color:#ff1a1a; user-select:none; }
+    #game-container { position:relative; width:400px; height:600px; box-shadow:0 0 40px rgba(220,0,0,.4); border:2px solid #660000; }
+    canvas { display:block; width:400px; height:600px; background:radial-gradient(circle at center,#1a0000 0%,#000 100%); }
+    #overlay { position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle,transparent 55%,rgba(0,0,0,.85) 100%); box-shadow:inset 0 0 30px #330000; }
+    #jumpscare { position:absolute; inset:-2px; z-index:20; display:none; align-items:center; justify-content:center; overflow:hidden; background:#000; }
+    #jumpscare.visible { display:flex; }
+    #jumpscare canvas { width:400px; height:600px; border:0; background:#000; }
   </style>
 </head>
 <body>
 <div id="game-container">
   <canvas id="gameCanvas" width="400" height="600"></canvas>
   <div id="overlay"></div>
-  <div id="incident-overlay" aria-live="polite">
-    <div id="incident-title">REAL-WORLD INCIDENT REMINDER</div>
-    <img id="incident-image" alt="A non-graphic photograph related to a disaster memorial or emergency response">
-    <div id="incident-caption">A moment of silence for those affected.</div>
-    <div id="incident-credit"></div>
-  </div>
+  <div id="jumpscare"><canvas id="scareCanvas" width="400" height="600"></canvas></div>
 </div>
 <script>
-  const canvas = document.getElementById("gameCanvas");
-  const ctx = canvas.getContext("2d");
-  const incidentOverlay = document.getElementById("incident-overlay");
-  const incidentImage = document.getElementById("incident-image");
-  const incidentCredit = document.getElementById("incident-credit");
+const canvas=document.getElementById('gameCanvas'), ctx=canvas.getContext('2d');
+const jumpscare=document.getElementById('jumpscare'), scareCanvas=document.getElementById('scareCanvas'), sctx=scareCanvas.getContext('2d');
+let frames=0, score=0, highScore=Number(localStorage.getItem('horrorFlappyHigh')||0), gameState='START', shakeTime=0;
+let nextScareAt=0, scareTimer=null;
+const scareIntervals=[10000,13000,20000];
 
-  let frames = 0;
-  let score = 0;
-  let highScore = Number(localStorage.getItem("horrorFlappyHigh") || 0);
-  let gameState = "START";
-  let shakeTime = 0;
-  let nextIncidentAt = 0;
-  let incidentTimer = null;
-  let cachedIncident = null;
+function scheduleScare(){ nextScareAt=performance.now()+scareIntervals[Math.floor(Math.random()*scareIntervals.length)]; }
 
-  const incidentIntervals = [10000, 13000, 20000];
-  function scheduleIncident() {
-    nextIncidentAt = performance.now() + incidentIntervals[Math.floor(Math.random() * incidentIntervals.length)];
+function drawScaryFace(){
+  const w=scareCanvas.width,h=scareCanvas.height;
+  sctx.save();
+  sctx.fillStyle='#050000'; sctx.fillRect(0,0,w,h);
+  sctx.translate((Math.random()-.5)*14,(Math.random()-.5)*14);
+  sctx.shadowBlur=45; sctx.shadowColor='#ff0000';
+  sctx.fillStyle='#d7d0c3';
+  sctx.beginPath(); sctx.ellipse(200,275,160,220,0,0,Math.PI*2); sctx.fill();
+  sctx.shadowBlur=0;
+  sctx.fillStyle='#090909';
+  sctx.beginPath(); sctx.ellipse(125,240,54,35,-.15,0,Math.PI*2); sctx.fill();
+  sctx.beginPath(); sctx.ellipse(275,240,54,35,.15,0,Math.PI*2); sctx.fill();
+  sctx.fillStyle='#e21a1a';
+  sctx.beginPath(); sctx.arc(125,240,9,0,Math.PI*2); sctx.fill();
+  sctx.beginPath(); sctx.arc(275,240,9,0,Math.PI*2); sctx.fill();
+  sctx.fillStyle='#4e0505';
+  sctx.beginPath(); sctx.ellipse(200,350,105,150,0,0,Math.PI*2); sctx.fill();
+  sctx.fillStyle='#eee4d5';
+  for(let i=0;i<12;i++){
+    const x=130+(i%6)*28, y=260+Math.floor(i/6)*175;
+    sctx.beginPath(); sctx.moveTo(x,y); sctx.lineTo(x+19,y); sctx.lineTo(x+12,y+58); sctx.lineTo(x+7,y+58); sctx.closePath(); sctx.fill();
   }
+  sctx.strokeStyle='#111'; sctx.lineCap='round';
+  for(let i=0;i<22;i++){ sctx.beginPath(); sctx.moveTo(200+(i-11)*7,340); sctx.lineTo(200+(i-11)*8,470); sctx.lineWidth=5; sctx.stroke(); }
+  sctx.strokeStyle='#a00000'; sctx.lineWidth=18;
+  sctx.beginPath(); sctx.moveTo(55,100); sctx.lineTo(345,500); sctx.stroke();
+  sctx.beginPath(); sctx.moveTo(345,100); sctx.lineTo(55,500); sctx.stroke();
+  sctx.restore();
+}
 
-  // Fetch real, non-graphic disaster memorial / emergency-response photos from Wikimedia Commons.
-  async function loadIncidentImage() {
-    try {
-      const params = new URLSearchParams({
-        action: "query",
-        generator: "search",
-        gsrsearch: 'filetype:bitmap "disaster memorial" OR "emergency response"',
-        gsrnamespace: "6",
-        gsrlimit: "30",
-        prop: "imageinfo",
-        iiprop: "url|extmetadata",
-        iiurlwidth: "700",
-        format: "json",
-        origin: "*"
-      });
-      const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`);
-      if (!response.ok) throw new Error("Image search failed");
-      const data = await response.json();
-      const pages = Object.values(data.query?.pages || {}).filter(page => {
-        const title = page.title || "";
-        return page.imageinfo?.[0]?.thumburl && !/corpse|graphic|gore|blood|dead body/i.test(title);
-      });
-      if (!pages.length) return null;
-      const page = pages[Math.floor(Math.random() * pages.length)];
-      const info = page.imageinfo[0];
-      const metadata = info.extmetadata || {};
-      return {
-        url: info.thumburl,
-        title: page.title.replace(/^File:/, ""),
-        credit: metadata.Artist?.value?.replace(/<[^>]*>/g, "") || "Wikimedia Commons contributor",
-        license: metadata.LicenseShortName?.value || "Wikimedia Commons",
-        pageUrl: info.descriptionurl
-      };
-    } catch (error) {
-      console.warn("Could not load an incident photo:", error);
-      return null;
-    }
-  }
+function showScare(){
+  if(gameState!=='PLAYING') return;
+  gameState='SCARE';
+  drawScaryFace();
+  jumpscare.classList.add('visible');
+  let pulses=0;
+  const flash=setInterval(()=>{ drawScaryFace(); if(++pulses>=6) clearInterval(flash); },55);
+  scareTimer=setTimeout(()=>{
+    clearInterval(flash);
+    jumpscare.classList.remove('visible');
+    gameState='PLAYING';
+    scheduleScare();
+  },2000);
+}
 
-  function showIncident() {
-    if (gameState !== "PLAYING") return;
-    gameState = "INCIDENT";
-    incidentOverlay.classList.add("visible");
-    incidentImage.style.display = "none";
-    incidentCredit.textContent = "";
-    if (cachedIncident) {
-      incidentImage.src = cachedIncident.url;
-      incidentImage.alt = cachedIncident.title;
-      incidentImage.onload = () => { incidentImage.style.display = "block"; };
-      const creditLink = document.createElement("a");
-      creditLink.href = cachedIncident.pageUrl;
-      creditLink.target = "_blank";
-      creditLink.rel = "noopener noreferrer";
-      creditLink.textContent = `${cachedIncident.title} — ${cachedIncident.credit} (${cachedIncident.license})`;
-      incidentCredit.replaceChildren(creditLink);
-    }
-    loadIncidentImage().then(image => { cachedIncident = image; });
-    incidentTimer = setTimeout(() => {
-      incidentOverlay.classList.remove("visible");
-      if (gameState === "INCIDENT") {
-        gameState = "PLAYING";
-        scheduleIncident();
-      }
-    }, 2000);
-  }
+const particles=[];
+for(let i=0;i<45;i++) particles.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,size:Math.random()*2.5+.5,speedX:-Math.random()*1.5-.5,speedY:(Math.random()-.5)*.8,alpha:Math.random()*.7+.2});
 
-  const particles = [];
-  for (let i = 0; i < 45; i++) {
-    particles.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      size: Math.random() * 2.5 + 0.5,
-      speedX: -(Math.random() * 1.5 + 0.5),
-      speedY: (Math.random() - 0.5) * 0.8,
-      alpha: Math.random() * 0.7 + 0.2
-    });
-  }
+const player={x:80,y:250,radius:14,velocity:0,gravity:.42,jump:-7.2,trail:[],
+ draw(){for(let i=0;i<this.trail.length;i++){const t=this.trail[i];ctx.beginPath();ctx.arc(t.x,t.y,this.radius*(i/this.trail.length),0,Math.PI*2);ctx.fillStyle=`rgba(180,0,0,${(i/this.trail.length)*.35})`;ctx.fill();}ctx.save();ctx.shadowBlur=15;ctx.shadowColor='#ff0000';ctx.beginPath();ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);ctx.fillStyle='#0a0000';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ff1a1a';ctx.stroke();ctx.beginPath();ctx.arc(this.x+4,this.y-2,4,0,Math.PI*2);ctx.fillStyle='#ff0000';ctx.fill();ctx.restore();},
+ update(){if(gameState==='START'){this.y=260+Math.sin(frames*.08)*10;return;}if(gameState!=='PLAYING')return;this.velocity+=this.gravity;this.y+=this.velocity;this.trail.push({x:this.x,y:this.y});if(this.trail.length>10)this.trail.shift();if(this.y+this.radius>=canvas.height||this.y-this.radius<=0)triggerGameOver();},
+ flap(){this.velocity=this.jump},reset(){this.y=250;this.velocity=0;this.trail=[]}
+};
 
-  const player = {
-    x: 80, y: 250, radius: 14, velocity: 0, gravity: 0.42, jump: -7.2, trail: [],
-    draw() {
-      for (let i = 0; i < this.trail.length; i++) {
-        const t = this.trail[i];
-        ctx.beginPath();
-        ctx.arc(t.x, t.y, this.radius * (i / this.trail.length), 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(180, 0, 0, ${(i / this.trail.length) * 0.35})`;
-        ctx.fill();
-      }
-      ctx.save();
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = "#ff0000";
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#0a0000";
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#ff1a1a";
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(this.x + 4, this.y - 2, 4, 0, Math.PI * 2);
-      ctx.fillStyle = "#ff0000";
-      ctx.fill();
-      ctx.restore();
-    },
-    update() {
-      if (gameState === "START") {
-        this.y = 260 + Math.sin(frames * 0.08) * 10;
-        return;
-      }
-      if (gameState !== "PLAYING") return;
-      this.velocity += this.gravity;
-      this.y += this.velocity;
-      this.trail.push({ x: this.x, y: this.y });
-      if (this.trail.length > 10) this.trail.shift();
-      if (this.y + this.radius >= canvas.height || this.y - this.radius <= 0) triggerGameOver();
-    },
-    flap() { this.velocity = this.jump; },
-    reset() { this.y = 250; this.velocity = 0; this.trail = []; }
-  };
+const pipes={list:[],width:58,gap:165,speed:2.8,
+ draw(){for(const p of this.list){const grad=ctx.createLinearGradient(p.x,0,p.x+this.width,0);grad.addColorStop(0,'#080000');grad.addColorStop(.5,'#2b0000');grad.addColorStop(1,'#080000');ctx.fillStyle=grad;ctx.strokeStyle='#990000';ctx.lineWidth=2;ctx.fillRect(p.x,0,this.width,p.top);ctx.strokeRect(p.x,0,this.width,p.top);const by=p.top+this.gap;ctx.fillRect(p.x,by,this.width,canvas.height-by);ctx.strokeRect(p.x,by,this.width,canvas.height-by);this.drawSpikes(p.x,p.top,true);this.drawSpikes(p.x,by,false);}},
+ drawSpikes(x,y,down){ctx.fillStyle='#cc0000';const sw=this.width/4;for(let i=0;i<4;i++){ctx.beginPath();const sx=x+i*sw;ctx.moveTo(sx,y);ctx.lineTo(sx+sw/2,down?y+12:y-12);ctx.lineTo(sx+sw,y);ctx.closePath();ctx.fill();}},
+ update(){if(gameState!=='PLAYING')return;if(frames%95===0){const min=70,max=canvas.height-this.gap-70;this.list.push({x:canvas.width,top:Math.floor(Math.random()*(max-min+1))+min,passed:false});}for(let i=0;i<this.list.length;i++){const p=this.list[i];p.x-=this.speed;const hitX=player.x+player.radius>p.x&&player.x-player.radius<p.x+this.width,hitTop=player.y-player.radius<p.top,hitBottom=player.y+player.radius>p.top+this.gap;if(hitX&&(hitTop||hitBottom))triggerGameOver();if(!p.passed&&p.x+this.width<player.x){p.passed=true;score++;if(score%5===0)this.speed+=.15;}}if(this.list.length&&this.list[0].x+this.width<0)this.list.shift();},reset(){this.list=[];this.speed=2.8}
+};
 
-  const pipes = {
-    list: [],
-    width: 58,
-    gap: 165,
-    speed: 2.8,
-    draw() {
-      for (const p of this.list) {
-        const grad = ctx.createLinearGradient(p.x, 0, p.x + this.width, 0);
-        grad.addColorStop(0, "#080000");
-        grad.addColorStop(0.5, "#2b0000");
-        grad.addColorStop(1, "#080000");
-        ctx.fillStyle = grad;
-        ctx.strokeStyle = "#990000";
-        ctx.lineWidth = 2;
-        ctx.fillRect(p.x, 0, this.width, p.top);
-        ctx.strokeRect(p.x, 0, this.width, p.top);
-        const bottomY = p.top + this.gap;
-        ctx.fillRect(p.x, bottomY, this.width, canvas.height - bottomY);
-        ctx.strokeRect(p.x, bottomY, this.width, canvas.height - bottomY);
-        this.drawSpikes(p.x, p.top, true);
-        this.drawSpikes(p.x, bottomY, false);
-      }
-    },
-    drawSpikes(x, y, pointingDown) {
-      ctx.fillStyle = "#cc0000";
-      const spikeCount = 4;
-      const spikeW = this.width / spikeCount;
-      const spikeH = 12;
-      for (let i = 0; i < spikeCount; i++) {
-        ctx.beginPath();
-        const sx = x + i * spikeW;
-        ctx.moveTo(sx, y);
-        ctx.lineTo(sx + spikeW / 2, pointingDown ? y + spikeH : y - spikeH);
-        ctx.lineTo(sx + spikeW, y);
-        ctx.closePath();
-        ctx.fill();
-      }
-    },
-    update() {
-      if (gameState !== "PLAYING") return;
-      if (frames % 95 === 0) {
-        const minTop = 70;
-        const maxTop = canvas.height - this.gap - 70;
-        const topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
-        this.list.push({ x: canvas.width, top: topHeight, passed: false });
-      }
-      for (let i = 0; i < this.list.length; i++) {
-        const p = this.list[i];
-        p.x -= this.speed;
-        const hitX = player.x + player.radius > p.x && player.x - player.radius < p.x + this.width;
-        const hitTop = player.y - player.radius < p.top;
-        const hitBottom = player.y + player.radius > p.top + this.gap;
-        if (hitX && (hitTop || hitBottom)) triggerGameOver();
-        if (!p.passed && p.x + this.width < player.x) {
-          p.passed = true;
-          score++;
-          if (score % 5 === 0) this.speed += 0.15;
-        }
-      }
-      if (this.list.length > 0 && this.list[0].x + this.width < 0) this.list.shift();
-    },
-    reset() { this.list = []; this.speed = 2.8; }
-  };
+function triggerGameOver(){if(gameState==='GAMEOVER')return;gameState='GAMEOVER';clearTimeout(scareTimer);jumpscare.classList.remove('visible');shakeTime=18;if(score>highScore){highScore=score;localStorage.setItem('horrorFlappyHigh',highScore);}}
+function resetGame(){clearTimeout(scareTimer);jumpscare.classList.remove('visible');player.reset();pipes.reset();score=0;frames=0;gameState='PLAYING';scheduleScare();}
+function handleInput(){if(gameState==='START'){gameState='PLAYING';player.flap();scheduleScare();}else if(gameState==='PLAYING')player.flap();else if(gameState==='GAMEOVER'&&shakeTime<=0)resetGame();}
+window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();handleInput();}});
+canvas.addEventListener('mousedown',handleInput);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();handleInput();},{passive:false});
 
-  function triggerGameOver() {
-    if (gameState === "GAMEOVER") return;
-    gameState = "GAMEOVER";
-    clearTimeout(incidentTimer);
-    incidentOverlay.classList.remove("visible");
-    shakeTime = 18;
-    if (score > highScore) {
-      highScore = score;
-      localStorage.setItem("horrorFlappyHigh", highScore);
-    }
-  }
-
-  function resetGame() {
-    clearTimeout(incidentTimer);
-    incidentOverlay.classList.remove("visible");
-    player.reset();
-    pipes.reset();
-    score = 0;
-    frames = 0;
-    gameState = "PLAYING";
-    scheduleIncident();
-    loadIncidentImage().then(image => { cachedIncident = image; });
-  }
-
-  function handleInput() {
-    if (gameState === "START") {
-      gameState = "PLAYING";
-      player.flap();
-      scheduleIncident();
-      loadIncidentImage().then(image => { cachedIncident = image; });
-    } else if (gameState === "PLAYING") {
-      player.flap();
-    } else if (gameState === "GAMEOVER" && shakeTime <= 0) {
-      resetGame();
-    }
-  }
-
-  window.addEventListener("keydown", (e) => {
-    if (e.code === "Space" || e.code === "ArrowUp") {
-      e.preventDefault();
-      handleInput();
-    }
-  });
-  canvas.addEventListener("mousedown", handleInput);
-  canvas.addEventListener("touchstart", (e) => {
-    e.preventDefault();
-    handleInput();
-  }, { passive: false });
-
-  function drawBackground() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const pt of particles) {
-      pt.x += pt.speedX;
-      pt.y += pt.speedY;
-      if (pt.x < 0) pt.x = canvas.width;
-      if (pt.y < 0) pt.y = canvas.height;
-      if (pt.y > canvas.height) pt.y = 0;
-      ctx.fillStyle = `rgba(255, 20, 20, ${pt.alpha})`;
-      ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
-    }
-  }
-
-  function drawUI() {
-    ctx.textAlign = "center";
-    if (gameState === "START") {
-      ctx.fillStyle = "#ff1a1a";
-      ctx.shadowBlur = 12;
-      ctx.shadowColor = "#ff0000";
-      ctx.font = "bold 32px Courier New";
-      ctx.fillText("CRIMSON VOID", canvas.width / 2, 160);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#aa0000";
-      ctx.font = "16px Courier New";
-      ctx.fillText("CLICK OR PRESS SPACE", canvas.width / 2, 360);
-      ctx.fillText("TO ESCAPE THE DARKNESS", canvas.width / 2, 385);
-    }
-    if (gameState === "PLAYING") {
-      ctx.fillStyle = "#ff1a1a";
-      ctx.font = "bold 42px Courier New";
-      ctx.fillText(score, canvas.width / 2, 70);
-    }
-    if (gameState === "GAMEOVER") {
-      ctx.fillStyle = "rgba(80, 0, 0, 0.45)";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#ff0000";
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = "#ff0000";
-      ctx.font = "bold 38px Courier New";
-      ctx.fillText("YOU PERISHED", canvas.width / 2, 210);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "20px Courier New";
-      ctx.fillText(`SOULS COLLECTED: ${score}`, canvas.width / 2, 270);
-      ctx.fillStyle = "#ff4d4d";
-      ctx.fillText(`BEST RECORD: ${highScore}`, canvas.width / 2, 305);
-      ctx.fillStyle = "#cccccc";
-      ctx.font = "15px Courier New";
-      ctx.fillText("CLICK OR SPACE TO TRY AGAIN", canvas.width / 2, 375);
-    }
-  }
-
-  function loop() {
-    if (gameState === "PLAYING" && performance.now() >= nextIncidentAt) showIncident();
-    ctx.save();
-    if (shakeTime > 0) {
-      ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
-      shakeTime--;
-    }
-    drawBackground();
-    pipes.update();
-    pipes.draw();
-    player.update();
-    player.draw();
-    drawUI();
-    ctx.restore();
-    frames++;
-    requestAnimationFrame(loop);
-  }
-  loop();
+function drawBackground(){ctx.clearRect(0,0,canvas.width,canvas.height);for(const pt of particles){pt.x+=pt.speedX;pt.y+=pt.speedY;if(pt.x<0)pt.x=canvas.width;if(pt.y<0)pt.y=canvas.height;if(pt.y>canvas.height)pt.y=0;ctx.fillStyle=`rgba(255,20,20,${pt.alpha})`;ctx.fillRect(pt.x,pt.y,pt.size,pt.size);}}
+function drawUI(){ctx.textAlign='center';if(gameState==='START'){ctx.fillStyle='#ff1a1a';ctx.shadowBlur=12;ctx.shadowColor='#ff0000';ctx.font='bold 32px Courier New';ctx.fillText('CRIMSON VOID',200,160);ctx.shadowBlur=0;ctx.fillStyle='#aa0000';ctx.font='16px Courier New';ctx.fillText('CLICK OR PRESS SPACE',200,360);ctx.fillText('TO ESCAPE THE DARKNESS',200,385);}if(gameState==='PLAYING'){ctx.fillStyle='#ff1a1a';ctx.font='bold 42px Courier New';ctx.fillText(score,200,70);}if(gameState==='GAMEOVER'){ctx.fillStyle='rgba(80,0,0,.45)';ctx.fillRect(0,0,400,600);ctx.fillStyle='#ff0000';ctx.shadowBlur=15;ctx.shadowColor='#ff0000';ctx.font='bold 38px Courier New';ctx.fillText('YOU PERISHED',200,210);ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='20px Courier New';ctx.fillText(`SOULS COLLECTED: ${score}`,200,270);ctx.fillStyle='#ff4d4d';ctx.fillText(`BEST RECORD: ${highScore}`,200,305);ctx.fillStyle='#ccc';ctx.font='15px Courier New';ctx.fillText('CLICK OR SPACE TO TRY AGAIN',200,375);}}
+function loop(){if(gameState==='PLAYING'&&performance.now()>=nextScareAt)showScare();ctx.save();if(shakeTime>0){ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*12);shakeTime--;}drawBackground();pipes.update();pipes.draw();player.update();player.draw();drawUI();ctx.restore();frames++;requestAnimationFrame(loop);}loop();
 </script>
 </body>
 </html>
