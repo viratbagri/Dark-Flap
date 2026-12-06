@@ -27,7 +27,7 @@ const jumpscare=document.getElementById('jumpscare'),scareImage=document.getElem
 let frames=0,score=0,highScore=Number(localStorage.getItem('horrorFlappyHigh')||0),gameState='START',shakeTime=0;
 let nextScareAt=0,scareTimer=null,flashTimer=null;
 
-const scareImages=['https://i1.sndcdn.com/artworks-000086183765-d9z4kk-t500x500.jpg','https://cf-images.ap-southeast-2.prod.boltdns.net/v1/static/1308227299001/e5a66dbb-2b9a-4b1f-82ac-845d9bb2fbc4/10b3952b-7982-464f-a823-ae1dfad38949/480x360/match/image.jpg'];
+const scareImages=['https://i1.sndcdn.com/artworks-000086183765-d9z4kk-t500x500.jpg','https://cf-images.ap-southeast-2.prod.boltdns.net/v1/static/1308227299001/e5a66dbb-2b9a-4b1f-82ac-845d9bb2fbc4/10b3952b-7982-464f-a823-ae1dfad38949/480x360/match/image.jpg','https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvAcbsf71QO74JLmloS-DbWPbPY7rL8NkfRQ5YeaHcTXh_RvvUgVCtGgc&s=10'];
 const scareIntervals=[10000,13000,20000];
 function scheduleScare(){nextScareAt=performance.now()+scareIntervals[Math.floor(Math.random()*scareIntervals.length)];}
 
