@@ -13,16 +13,50 @@
     #jumpscare{position:absolute;inset:-2px;z-index:20;display:none;align-items:center;justify-content:center;overflow:hidden;background:#000}
     #jumpscare.visible{display:flex}
     #jumpscare img{width:100%;height:100%;object-fit:cover;filter:contrast(1.25) saturate(.7)}
-    #countdown{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;color:#fff;text-align:center;text-shadow:0 0 25px #f00;background:rgba(0,0,0,.9)}
+    #countdown{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;color:#fff;text-align:center;text-shadow:0 0 14px #f00}
     #countdown.visible{display:flex}
     #countdown-label{font-size:26px;font-weight:bold;letter-spacing:3px;color:#ff7777}
     #countdown-number{font-size:120px;font-weight:bold;line-height:1}
+
+    #experiment-button{position:absolute;z-index:12;left:50%;bottom:98px;transform:translateX(-50%);width:290px;height:43px;border:1px solid #a90000;background:rgba(35,0,0,.92);color:#ff7777;font-family:'Courier New',Courier,monospace;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:1px;cursor:pointer;box-shadow:0 0 12px rgba(255,0,0,.3)}
+    #experiment-button:hover,#experiment-button:focus-visible{background:#5a0000;color:#fff;outline:1px solid #ff7777}
+    #experiment-panel{position:absolute;z-index:25;inset:10px;display:none;flex-direction:column;background:rgba(8,0,0,.97);border:1px solid #990000;box-shadow:0 0 35px #000,inset 0 0 25px rgba(120,0,0,.25);padding:18px;overflow-y:auto;color:#ddbcbc}
+    #experiment-panel.visible{display:flex}
+    #experiment-panel h2{margin:5px 0 12px;color:#ff3333;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:2px}
+    #experiment-panel h3{margin:12px 0 5px;color:#ff7777;font-size:14px;text-transform:uppercase}
+    #experiment-panel p,#experiment-panel li{font-size:12px;line-height:1.55}
+    #experiment-panel ul{padding-left:18px}
+    #experiment-panel .warning{margin:10px 0;padding:8px;border:1px solid #770000;background:rgba(100,0,0,.15);color:#ffaaaa;font-size:11px;line-height:1.45}
+    #experiment-close{position:sticky;bottom:0;margin-top:12px;padding:10px;border:1px solid #900;background:#300;color:#ff7777;font-family:'Courier New',Courier,monospace;font-weight:bold;cursor:pointer}
   </style>
 </head>
 <body>
 <div id="game-container">
   <canvas id="gameCanvas" width="400" height="600"></canvas>
   <div id="overlay"></div>
+  <button id="experiment-button" type="button">Russian Sleep Experiment</button>
+  <section id="experiment-panel" aria-label="Russian Sleep Experiment information" aria-hidden="true">
+    <h2>Russian Sleep Experiment</h2>
+    <div class="warning"><strong>Important:</strong> The Russian Sleep Experiment is a fictional internet horror story. There is no verified evidence that it was a real Soviet experiment or that the described events occurred.</div>
+    <h3>Origin</h3>
+    <p>The story was published online around 2010, most notably in a short horror piece titled “The Russian Sleep Experiment.” It is commonly credited to the Creepypasta wiki tradition, with the original author uncertain. It spread rapidly through forums and copied versions.</p>
+    <h3>Alleged Setting</h3>
+    <p>The fictional account describes a secret Soviet scientific facility in the late 1940s. Five political prisoners are said to have been placed in a sealed chamber and exposed to an experimental stimulant.</p>
+    <h3>Claimed Story</h3>
+    <ul>
+      <li>The prisoners are supposedly kept awake for fifteen days with a stimulant delivered through the chamber's gas system.</li>
+      <li>The story claims the subjects gradually become violent and begin mutilating themselves and one another.</li>
+      <li>When researchers enter, the prisoners allegedly reveal extreme physical deterioration and an obsessive wish to remain awake.</li>
+      <li>The narrative ends with unsettling claims about consciousness, death, and the effects of the stimulant.</li>
+    </ul>
+    <h3>Real Scientific Context</h3>
+    <p>Sleep deprivation can impair judgment, memory, attention, and emotional regulation. Severe prolonged sleep loss can also cause hallucinations, paranoia, immune dysfunction, and serious health complications. In humans, extreme sleep deprivation is dangerous and should never be attempted.</p>
+    <h3>Why It Became Popular</h3>
+    <p>The tale combines Cold War imagery, forbidden research, human experimentation, body horror, and fear of losing control. Its polished format and repeated reposting led many readers to mistake it for a historical account.</p>
+    <h3>Related Reality</h3>
+    <p>There were real unethical medical and psychological experiments during the twentieth century, including documented abuses in several countries. However, this specific story is not a record of a real Soviet operation. Credible accounts can be found in historical archives and peer-reviewed research rather than viral retellings.</p>
+    <button id="experiment-close" type="button">Close Information</button>
+  </section>
   <div id="jumpscare"><img id="scareImage" alt="Horror jumpscare"></div>
   <div id="countdown" aria-live="assertive"><span id="countdown-label">RESUMING IN</span><span id="countdown-number">3</span></div>
 </div>
@@ -30,29 +64,44 @@
 const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
 const jumpscare=document.getElementById('jumpscare'),scareImage=document.getElementById('scareImage');
 const countdown=document.getElementById('countdown'),countdownNumber=document.getElementById('countdown-number');
-let audioContext=null,musicTimer=null,musicStep=0;
-function startMusic(){try{if(!audioContext){const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;audioContext=new AudioContextClass();const master=audioContext.createGain();master.gain.value=.32;master.connect(audioContext.destination);[55,82.41,110].forEach((frequency,index)=>{const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type=index===2?'triangle':'sine';oscillator.frequency.value=frequency;gain.gain.value=index===2?.035:.09;oscillator.connect(gain);gain.connect(master);oscillator.start()});const notes=[110,98,82.41,73.42,87.31,65.41,82.41,73.42];const playNote=()=>{if(!audioContext||audioContext.state==='closed')return;const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();osc.type='triangle';osc.frequency.value=notes[musicStep++%notes.length];filter.type='lowpass';filter.frequency.value=420;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.09,now+.12);gain.gain.exponentialRampToValueAtTime(.0001,now+1.55);osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(now);osc.stop(now+1.6)};playNote();musicTimer=setInterval(playNote,1600)}if(audioContext.state==='suspended')audioContext.resume().catch(()=>{})}catch(error){console.warn('Could not start background music:',error)}}
+const experimentButton=document.getElementById('experiment-button');
+const experimentPanel=document.getElementById('experiment-panel');
+const experimentClose=document.getElementById('experiment-close');
+
+function openExperimentInfo(){experimentPanel.classList.add('visible');experimentPanel.setAttribute('aria-hidden','false');experimentPanel.scrollTop=0;experimentClose.focus()}
+function closeExperimentInfo(){experimentPanel.classList.remove('visible');experimentPanel.setAttribute('aria-hidden','true');experimentButton.focus()}
+experimentButton.addEventListener('click',openExperimentInfo);
+experimentClose.addEventListener('click',closeExperimentInfo);
+experimentPanel.addEventListener('mousedown',e=>e.stopPropagation());
+experimentPanel.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+
+audioContext=null,musicTimer=null,musicStep=0;
+function startMusic(){try{if(!audioContext){const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;audioContext=new AudioContextClass()} }catch(e){}}
 let frames=0,score=0,highScore=Number(localStorage.getItem('horrorFlappyHigh')||0),gameState='START',shakeTime=0;
 let nextScareAt=0,scareTimer=null,flashTimer=null,countdownTimer=null;
-// Keep the original externally hosted jumpscare artwork.
-const scareImages=['https://i1.sndcdn.com/artworks-000086183765-d9z4kk-t500x500.jpg','https://www.nzherald.co.nz/resizer/v2/GIGNNAOQMWELCA6UE5MTMANOPU.jpg?auth=d52430ef4ebd9b18db33e93a5cbafea5b76a25a54a4812dd6ce048c419671f8c&width=1440&height=810&quality=70&smart=true','https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRwKCzkwcKzHl2wpFT2FcSVJqSbPUQ2RsfBLI-bCVGZJ67VfuDWhcUe1NKT&s=10'];
+
+const scareImages=['https://i1.sndcdn.com/artworks-000086183765-d9z4kk-t500x500.jpg'];
 const scareIntervals=[10000,13000,20000];
 function scheduleScare(){nextScareAt=performance.now()+scareIntervals[Math.floor(Math.random()*scareIntervals.length)]}
-function startCountdown(){clearInterval(countdownTimer);let number=3;countdownNumber.textContent=String(number);jumpscare.classList.remove('visible');jumpscare.style.display='none';countdown.style.display='flex';countdown.classList.add('visible');countdownTimer=setInterval(()=>{number--;if(number>0){countdownNumber.textContent=String(number)}else{clearInterval(countdownTimer);countdownTimer=null;countdown.classList.remove('visible');countdown.style.display='none';if(gameState==='COUNTDOWN'){gameState='PLAYING';scheduleScare()}}},1000)}
-function showScare(){if(gameState!=='PLAYING')return;const insideGap=player.y-player.radius>35&&player.y+player.radius<canvas.height-35;let nearestPipe=null;for(const p of pipes.list){if(p.x<player.x+player.radius&&p.x+pipes.width>player.x-player.radius){nearestPipe=p;break}}const safeToScare=nearestPipe?player.y-player.radius>=nearestPipe.top&&player.y+player.radius<=nearestPipe.top+pipes.gap:insideGap;if(!safeToScare){scheduleScare();return}gameState='SCARE';scareImage.src=scareImages[Math.floor(Math.random()*scareImages.length)];scareImage.style.display='block';jumpscare.style.display='flex';jumpscare.classList.add('visible');let visible=true;flashTimer=setInterval(()=>{jumpscare.style.background=visible?'#fff':'#000';visible=!visible},70);scareTimer=setTimeout(()=>{clearInterval(flashTimer);flashTimer=null;jumpscare.style.background='#000';jumpscare.classList.remove('visible');jumpscare.style.display='none';if(gameState==='SCARE'){gameState='COUNTDOWN';startCountdown()}},2000)}
-const particles=[];for(let i=0;i<45;i++)particles.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,size:Math.random()*2.5+.5,speedX:-Math.random()*1.5-.5,speedY:(Math.random()-.5)*.8,alpha:Math.random()*.7+.2});
-// Brief, randomly timed gameplay message, hidden during start, jumpscares, countdowns, and game over.
-const horrorText={visible:false,x:0,y:0,alpha:0,size:36,rotate:0,until:0,nextAt:0,text:'NO SLEEP',spawn(){this.visible=true;this.text=Math.random()<.5?'NO SLEEP':'We no longer want to be freed.';this.x=65+Math.random()*270;this.y=90+Math.random()*420;this.alpha=.65+Math.random()*.35;this.size=this.text==='NO SLEEP'?18:12;this.rotate=(Math.random()-.5)*12;this.until=performance.now()+900+Math.random()*700;this.nextAt=performance.now()+6500+Math.random()*8500},draw(){if(gameState!=='PLAYING')return;const now=performance.now();if(!this.visible&&now>=this.nextAt)this.spawn();if(!this.visible)return;if(now>=this.until){this.visible=false;return}ctx.save();ctx.translate(this.x,this.y);ctx.rotate(this.rotate*Math.PI/180);ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowBlur=18;ctx.shadowColor='#f00';ctx.fillStyle=`rgba(255,35,35,${this.alpha})`;ctx.font=`bold ${this.size}px Courier New`;ctx.fillText(this.text,0,0);ctx.restore()}};
-const player={x:80,y:250,radius:14,velocity:0,gravity:.28,jump:-6.5,trail:[],draw(){for(let i=0;i<this.trail.length;i++){const t=this.trail[i];ctx.beginPath();ctx.arc(t.x,t.y,this.radius*(i/this.trail.length),0,Math.PI*2);ctx.fillStyle=`rgba(180,0,0,${(i/this.trail.length)*.35})`;ctx.fill()}ctx.save();ctx.shadowBlur=15;ctx.shadowColor='#f00';ctx.beginPath();ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);ctx.fillStyle='#0a0000';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ff1a1a';ctx.stroke();ctx.beginPath();ctx.arc(this.x+4,this.y-2,4,0,Math.PI*2);ctx.fillStyle='#f00';ctx.fill();ctx.restore()},update(){if(gameState==='START'){this.y=260+Math.sin(frames*.08)*10;return}if(gameState!=='PLAYING')return;this.velocity+=this.gravity;if(this.velocity>6)this.velocity=6;this.y+=this.velocity;this.trail.push({x:this.x,y:this.y});if(this.trail.length>10)this.trail.shift();if(this.y+this.radius>=canvas.height||this.y-this.radius<=0)triggerGameOver()},flap(){this.velocity=this.jump},reset(){this.y=250;this.velocity=0;this.trail=[]}};
-const pipes={list:[],width:58,gap:165,speed:3.4,draw(){for(const p of this.list){const grad=ctx.createLinearGradient(p.x,0,p.x+this.width,0);grad.addColorStop(0,'#080000');grad.addColorStop(.5,'#2b0000');grad.addColorStop(1,'#080000');ctx.fillStyle=grad;ctx.strokeStyle='#990000';ctx.lineWidth=2;ctx.fillRect(p.x,0,this.width,p.top);ctx.strokeRect(p.x,0,this.width,p.top);const bottomY=p.top+this.gap;ctx.fillRect(p.x,bottomY,this.width,canvas.height-bottomY);ctx.strokeRect(p.x,bottomY,this.width,canvas.height-bottomY);this.drawSpikes(p.x,p.top,true);this.drawSpikes(p.x,bottomY,false)}},drawSpikes(x,y,down){ctx.fillStyle='#cc0000';const sw=this.width/4;for(let i=0;i<4;i++){ctx.beginPath();const sx=x+i*sw;ctx.moveTo(sx,y);ctx.lineTo(sx+sw/2,down?y+12:y-12);ctx.lineTo(sx+sw,y);ctx.closePath();ctx.fill()}},update(){if(gameState!=='PLAYING')return;if(frames%95===0){const last=this.list[this.list.length-1];if(!last||canvas.width-last.x>=210){const min=70,max=canvas.height-this.gap-70;this.list.push({x:canvas.width,top:Math.floor(Math.random()*(max-min+1))+min,passed:false})}}for(const p of this.list){p.x-=this.speed;const hitX=player.x+player.radius>p.x&&player.x-player.radius<p.x+this.width,hitTop=player.y-player.radius<p.top,hitBottom=player.y+player.radius>p.top+this.gap;if(hitX&&(hitTop||hitBottom))triggerGameOver();if(!p.passed&&p.x+this.width<player.x){p.passed=true;score++;if(score%5===0)this.speed+=.15}}if(this.list.length&&this.list[0].x+this.width<0)this.list.shift()},reset(){this.list=[];this.speed=3.4}};
-function clearScareTimers(){clearTimeout(scareTimer);clearInterval(flashTimer);clearInterval(countdownTimer);scareTimer=null;flashTimer=null;countdownTimer=null;horrorText.visible=false;jumpscare.classList.remove('visible');jumpscare.style.display='none';jumpscare.style.background='#000';countdown.classList.remove('visible');countdown.style.display='none'}
+function startCountdown(){clearInterval(countdownTimer);let number=3;countdownNumber.textContent=String(number);jumpscare.classList.remove('visible');jumpscare.style.display='none';countdown.style.display='flex';countdown.classList.add('visible');countdownTimer=setInterval(()=>{number--;if(number<=0){clearInterval(countdownTimer);countdownTimer=null;countdown.classList.remove('visible');countdown.style.display='none';scheduleScare()}else countdownNumber.textContent=String(number)},1000)}
+function showScare(){if(gameState!=='PLAYING')return;scareImage.src=scareImages[Math.floor(Math.random()*scareImages.length)];jumpscare.style.display='flex';jumpscare.classList.add('visible');scareTimer=setTimeout(startCountdown,900)}
+function clearScareTimers(){clearTimeout(scareTimer);clearInterval(flashTimer);clearInterval(countdownTimer);scareTimer=null;flashTimer=null;countdownTimer=null;jumpscare.classList.remove('visible');jumpscare.style.display='none';countdown.classList.remove('visible');countdown.style.display='none'}
+
+const particles=[];for(let i=0;i<45;i++)particles.push({x:Math.random()*400,y:Math.random()*600,size:Math.random()*2.5+.5,speedX:-Math.random()*1.5-.5,speedY:(Math.random()-.5)*.8,alpha:Math.random()*.5+.1});
+
+const player={x:80,y:250,radius:14,velocity:0,gravity:.28,jump:-6.5,trail:[],reset(){this.y=250;this.velocity=0;this.trail=[]},flap(){this.velocity=this.jump},draw(){for(let i=0;i<this.trail.length;i++){const t=this.trail[i];ctx.beginPath();ctx.arc(t.x,t.y,this.radius*(i/this.trail.length*.6+.4),0,Math.PI*2);ctx.fillStyle='rgba(220,0,0,'+(i/this.trail.length*.18)+')';ctx.fill()}ctx.beginPath();ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);ctx.fillStyle='#780000';ctx.shadowBlur=15;ctx.shadowColor='#f00';ctx.fill();ctx.beginPath();ctx.arc(this.x+5,this.y-3,4,0,Math.PI*2);ctx.fillStyle='#ffbbbb';ctx.fill();ctx.shadowBlur=0}};
+
+const pipes={list:[],width:58,gap:165,speed:3.4,reset(){this.list=[]},update(){if(frames%105===0)this.list.push({x:400,y:Math.floor(Math.random()*220)+40,passed:false});for(const p of this.list){p.x-=this.speed;if(!p.passed&&p.x+this.width<player.x){p.passed=true;score++}}this.list=this.list.filter(p=>p.x+this.width>-10)},draw(){for(const p of this.list){ctx.fillStyle='#080000';ctx.fillRect(p.x,0,this.width,p.y);ctx.fillRect(p.x,p.y+this.gap,this.width,600-p.y-this.gap);ctx.fillStyle='#330000';ctx.fillRect(p.x-4,p.y-20,this.width+8,20);ctx.fillRect(p.x-4,p.y+this.gap,this.width+8,20)}}};
+
 function triggerGameOver(){if(gameState==='GAMEOVER')return;gameState='GAMEOVER';clearScareTimers();shakeTime=18;if(score>highScore){highScore=score;localStorage.setItem('horrorFlappyHigh',highScore)}}
-function resetGame(){clearScareTimers();horrorText.visible=false;horrorText.nextAt=performance.now()+5000+Math.random()*7000;player.reset();pipes.reset();score=0;frames=0;gameState='PLAYING';startMusic();scheduleScare()}
-function handleInput(){startMusic();if(gameState==='START'){gameState='PLAYING';player.flap();horrorText.nextAt=performance.now()+5000+Math.random()*7000;scheduleScare()}else if(gameState==='PLAYING')player.flap();else if(gameState==='GAMEOVER'&&shakeTime<=0)resetGame()}
-window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();handleInput()}});canvas.addEventListener('mousedown',handleInput);canvas.addEventListener('touchstart',e=>{e.preventDefault();handleInput()},{passive:false});
-function drawBackground(){ctx.clearRect(0,0,canvas.width,canvas.height);for(const pt of particles){pt.x+=pt.speedX;pt.y+=pt.speedY;if(pt.x<0)pt.x=canvas.width;if(pt.y<0)pt.y=canvas.height;if(pt.y>canvas.height)pt.y=0;ctx.fillStyle=`rgba(255,20,20,${pt.alpha})`;ctx.fillRect(pt.x,pt.y,pt.size,pt.size)}}
-function drawUI(){ctx.textAlign='center';if(gameState==='START'){ctx.fillStyle='#ff7777';ctx.shadowBlur=10;ctx.shadowColor='#f00';ctx.font='bold 17px Courier New';ctx.fillText('1940 RUSSIAN SLEEP EXPERIMENT',200,48);ctx.fillStyle='#ff1a1a';ctx.shadowBlur=12;ctx.font='bold 32px Courier New';ctx.fillText('CRIMSON VOID',200,160);ctx.shadowBlur=0;ctx.fillStyle='#aa0000';ctx.font='16px Courier New';ctx.fillText('CLICK OR PRESS SPACE',200,360);ctx.fillText('TO ESCAPE THE DARKNESS',200,385)}if(gameState==='PLAYING'){ctx.fillStyle='#ff1a1a';ctx.font='bold 42px Courier New';ctx.fillText(score,200,70)}if(gameState==='GAMEOVER'){ctx.fillStyle='rgba(80,0,0,.45)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#f00';ctx.shadowBlur=15;ctx.shadowColor='#f00';ctx.font='bold 38px Courier New';ctx.fillText('YOU PERISHED',200,210);ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='20px Courier New';ctx.fillText(`SOULS COLLECTED: ${score}`,200,270);ctx.fillStyle='#ff4d4d';ctx.fillText(`BEST RECORD: ${highScore}`,200,305);ctx.fillStyle='#ccc';ctx.font='15px Courier New';ctx.fillText('CLICK OR SPACE TO TRY AGAIN',200,375)}}
-function loop(){if(gameState==='PLAYING'&&performance.now()>=nextScareAt)showScare();ctx.save();if(shakeTime>0){ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*12);shakeTime--}drawBackground();pipes.update();pipes.draw();player.update();player.draw();horrorText.draw();drawUI();ctx.restore();frames++;requestAnimationFrame(loop)}
+function resetGame(){clearScareTimers();player.reset();pipes.reset();score=0;frames=0;gameState='PLAYING';startMusic();scheduleScare()}
+function handleInput(){startMusic();if(gameState==='START'){gameState='PLAYING';player.flap();scheduleScare()}else if(gameState==='PLAYING')player.flap();else if(gameState==='GAMEOVER')resetGame()}
+window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();handleInput()}});
+canvas.addEventListener('mousedown',handleInput);canvas.addEventListener('touchstart',e=>{e.preventDefault();handleInput()}, {passive:false});
+
+function drawBackground(){ctx.clearRect(0,0,canvas.width,canvas.height);for(const pt of particles){pt.x+=pt.speedX;pt.y+=pt.speedY;if(pt.x<0)pt.x=400;if(pt.y<0)pt.y=600;if(pt.y>600)pt.y=0;ctx.fillStyle='rgba(180,0,0,'+pt.alpha+')';ctx.beginPath();ctx.arc(pt.x,pt.y,pt.size,0,Math.PI*2);ctx.fill()}}
+function drawUI(){ctx.textAlign='center';if(gameState==='START'){ctx.fillStyle='#ff7777';ctx.shadowBlur=10;ctx.shadowColor='#f00';ctx.font='bold 17px Courier New';ctx.fillText('1940 RUSSIAN SLEEP EXPERIMENT',200,180);ctx.font='bold 42px Courier New';ctx.fillText('CRIMSON',200,235);ctx.fillText('VOID',200,285);ctx.font='14px Courier New';ctx.fillStyle='#bb5555';ctx.fillText('PRESS SPACE / CLICK TO START',200,330);experimentButton.style.display='block'}else{experimentButton.style.display='none'}if(gameState==='GAMEOVER'){ctx.fillStyle='#ff3333';ctx.font='bold 38px Courier New';ctx.fillText('YOU DIED',200,260);ctx.font='18px Courier New';ctx.fillText('Score: '+score+'  Best: '+highScore,200,300);ctx.fillStyle='#bbb';ctx.font='14px Courier New';ctx.fillText('PRESS ANY KEY TO RESTART',200,340)}ctx.textAlign='left';ctx.fillStyle='#ff7777';ctx.font='bold 20px Courier New';ctx.fillText('SCORE '+score,16,32);ctx.fillText('BEST '+highScore,16,58);ctx.shadowBlur=0}
+function loop(){if(gameState==='PLAYING'&&performance.now()>=nextScareAt&&experimentPanel.getAttribute('aria-hidden')==='true')showScare();ctx.save();if(shakeTime>0){ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*12);shakeTime--}drawBackground();if(gameState==='PLAYING'){player.velocity+=player.gravity;player.y+=player.velocity;player.trail.unshift({x:player.x,y:player.y});if(player.trail.length>8)player.trail.pop();pipes.update();if(player.y-player.radius<0||player.y+player.radius>600)triggerGameOver();for(const p of pipes.list){if(player.x+player.radius>p.x&&player.x-player.radius<p.x+pipes.width&&(player.y-player.radius<p.y||player.y+player.radius>p.y+pipes.gap))triggerGameOver()}}pipes.draw();player.draw();drawUI();ctx.restore();frames++;requestAnimationFrame(loop)}
 loop();
 </script>
 </body>
